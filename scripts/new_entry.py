@@ -1,21 +1,40 @@
-#!/usr/bin/env python3
-"""Create an editable local markdown entry. Never auto-pushes."""
+"""Create a local-only draft in Beijing time. No publication or index change."""
+import argparse
+from datetime import datetime, timedelta, timezone
+import re
 from pathlib import Path
-import sys, datetime, re
-ROOT=Path(__file__).resolve().parents[1]
-KIND_DIR={'idea':'04_原创思想','decision':'06_生活与决策','project':'05_项目与商业','review':'08_持续更新'}
-if len(sys.argv)<3 or sys.argv[1] not in KIND_DIR:
-    print('Usage: python scripts/new_entry.py idea|decision|project|review "标题"'); sys.exit(2)
-kind,title=sys.argv[1],sys.argv[2].strip()
-if not title: raise SystemExit('Empty title')
-today=datetime.date.today().strftime('%Y%m%d')
-template=(ROOT/'templates'/f'{kind}.md').read_text(encoding='utf-8')
-name=re.sub(r'[\\/:*?"<>|\s]+','-',title).strip('-')[:48]
-folder=ROOT/KIND_DIR[kind]
-for i in range(1,100):
-    path=folder/f'{kind.upper()}-{today}-{i:02d}-{name}.md'
-    if not path.exists():break
-else: raise SystemExit('Too many entries for today')
-path.write_text(template.replace('YYYYMMDD',today).replace('灵感标题',title).replace('决策标题',title).replace('项目名称',title).replace('一周/一月复盘',title),encoding='utf-8')
-print('Created:',path.relative_to(ROOT))
-print('Next: edit contents, update changelog, inspect privacy, commit to PRIVATE repo.')
+
+ROOT = Path(__file__).resolve().parents[1]
+TITLES = {"idea": "灵感标题", "decision": "决策标题", "project": "项目名称", "review": "一周/一月复盘"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="在 local_vault/drafts 下新建私人草稿")
+    parser.add_argument("kind", choices=TITLES)
+    parser.add_argument("title")
+    args = parser.parse_args()
+    title = " ".join(args.title.split())
+    slug = re.sub(r'[\\/:*?"<>|\s]+', "-", title).strip("-. ")[:48]
+    if not slug:
+        parser.error("请提供有效标题")
+    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d")
+    content = (ROOT / "templates" / f"{args.kind}.md").read_text("utf-8")
+    folder = ROOT / "local_vault" / "drafts"
+    if folder.resolve() != folder:
+        parser.error("请使用真实的本地草稿目录")
+    folder.mkdir(parents=True, exist_ok=True)
+    for number in range(1, 1000):
+        stamp = f"{today}-{number:02d}"
+        path = folder / f"{args.kind.upper()}-{stamp}-{slug}.md"
+        try:
+            with path.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(content.replace("YYYYMMDD-01", stamp).replace(TITLES[args.kind], title, 1))
+        except FileExistsError:
+            continue
+        print("已创建本地草稿", path.relative_to(ROOT))
+        return
+    raise SystemExit("同名草稿过多")
+
+
+if __name__ == "__main__":
+    main()

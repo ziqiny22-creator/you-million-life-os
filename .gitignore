@@ -1,4 +1,8 @@
-# Data that must never be pushed by accident
+# Keep drafts, local state and work files out of Git
+local_vault/
+private_raw/
+credentials/
+insurance_originals/
 .env
 .env.*
 *.pem
@@ -8,17 +12,23 @@
 .DS_Store
 Thumbs.db
 __pycache__/
-*.pyc
-private_raw/
-local_vault/
-credentials/
-insurance_originals/
+*.py[cod]
+.pytest_cache/
+.venv/
+~$*
+*.tmp
+*.bak
+*.log
+*.sqlite*
+*.db
 *.pdf
 *.doc
 *.docx
 *.xlsx
 *.mp4
 *.mov
+*.mp3
+*.wav
 *.jpg
 *.jpeg
 *.png
